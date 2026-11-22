@@ -12,4 +12,4 @@ Market fişi, indirim afişi, dekont ve nakit harcamaları takip eden PWA (telef
 - `SURUMLER.md` — sürüm geçmişi ve geri dönme talimatı.
 
 ## Sürümler
-Her sürüm bir **git etiketiyle** işaretlidir (`v1.0`, `v1.1`, …). GitHub'da **Releases / Tags** sekmesinden istediğin sürümün dosyalarını indirebilirsin.
+Her sürüm ayrı bir dalda saklanır: `surum/v1.0`, `surum/v1.1`, … GitHub'da sol üstteki **main** düğmesine bas → sürümü seç → **Code → Download ZIP**.

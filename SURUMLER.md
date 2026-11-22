@@ -3,7 +3,7 @@
 ## Eski sürüme nasıl dönülür
 **Site (en hızlı):** vercel.com/ugrems-projects/fis-takip → **Deployments** → aşağıdaki deployment ID'li satır → **⋯ → Promote to Production**.
 
-**Dosyalardan:** GitHub'da **Tags** → istediğin sürüm (ör. `v1.0`) → **Download ZIP** → içindeki `web/` klasörünü Vercel/Netlify'a yükle.
+**Dosyalardan:** GitHub'da sol üstteki **main** düğmesi → istediğin sürüm dalı (ör. `surum/v1.0`) → **Code → Download ZIP** → içindeki `web/` klasörünü Vercel/Netlify'a yükle.
 
 **Fiş okuma fonksiyonu:** Claude'a "parse-image'i vX.X'teki hâline döndür" demen yeterli (kod `supabase/functions/parse-image/` altında).
 
