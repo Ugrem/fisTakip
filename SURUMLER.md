@@ -1,0 +1,33 @@
+# Fiş Takip — Sürüm Geçmişi
+
+## Eski sürüme nasıl dönülür
+**Site (en hızlı):** vercel.com/ugrems-projects/fis-takip → **Deployments** → aşağıdaki deployment ID'li satır → **⋯ → Promote to Production**.
+
+**Dosyalardan:** GitHub'da **Tags** → istediğin sürüm (ör. `v1.0`) → **Download ZIP** → içindeki `web/` klasörünü Vercel/Netlify'a yükle.
+
+**Fiş okuma fonksiyonu:** Claude'a "parse-image'i vX.X'teki hâline döndür" demen yeterli (kod `supabase/functions/parse-image/` altında).
+
+Veritabanı değişiklikleri geriye uyumlu yapılır; eski arayüz yeni veritabanıyla çalışır.
+
+## v1.1 — 21 Kasım 2026
+**Yenilikler**
+- 💵 Nakit harcamayı elle girme (nereye, tutar, tarih, ödeme, kategori, not, isteğe bağlı ürünler)
+- 💳 Dekont / kart slibi / online sipariş ekran görüntüsü okutma (Trendyol, Getir, Hepsiburada…)
+- Fişlerde ödeme yöntemi (nakit/kart), fişte yazıyorsa otomatik
+- Panelde "Ödeme yöntemine göre" grafiği; harcama listesinde 🧾/💳/💵 simgeleri
+- Fiş okuma ana modeli Gemini 3.5 Flash-Lite (ücretsiz ~500/gün); Flash modelleri yedek (~20/gün)
+
+**Teknik**
+- Vercel deployment: `dpl_GWcg5fuGfmfjcKh87vdeYar6zqN2` (yeni dosya: `web/app5.js`)
+- Edge function `parse-image`: Supabase sürüm 12 (kind: receipt | flyer | dekont)
+- DB: `receipts` tablosuna `source`, `payment_method`, `category`, `note` sütunları; `save_receipt` ve `monthly_stats` güncellendi
+
+**Bilinen durum**
+- `vercel.app` bazı Türk internet sağlayıcılarında (Wi-Fi/bilgisayar) engelli; telefonda mobil veriyle açılıyor. Yedek: Netlify projesi `fis-takip.netlify.app`.
+
+## v1.0 — 16 Kasım 2026
+- E-posta ile giriş, aile/hane davet kodu
+- Fiş ve afiş fotoğrafı okuma (Gemini), kontrol/düzelt ekranı
+- Aylık panel: toplam, kategori, mağaza, en çok alınan ürünler, mağaza bazında en çok alınanlar
+- Fiyat karşılaştırma (her mağazada en son fiyat; süresi biten afiş fiyatı sayılmaz), alışveriş listesi
+- Vercel deployment: `dpl_3DukRmxMrDMB5YixgMJf7QMirejH`

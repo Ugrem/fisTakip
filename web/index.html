@@ -44,32 +44,34 @@
 <div class="big" id="kTotal">—</div>
 <div class="small" id="kDelta"></div>
 <div class="kpis">
-<div class="kpi"><div class="k">Fiş sayısı</div><div class="v" id="kCount">—</div></div>
-<div class="kpi"><div class="k">Fiş başı ortalama</div><div class="v" id="kAvg">—</div></div>
+<div class="kpi"><div class="k">Harcama sayısı</div><div class="v" id="kCount">—</div></div>
+<div class="kpi"><div class="k">Harcama başı ortalama</div><div class="v" id="kAvg">—</div></div>
 <div class="kpi"><div class="k">En çok harcanan kategori</div><div class="v" id="kTopCat">—</div></div>
-<div class="kpi"><div class="k">En çok gidilen mağaza</div><div class="v" id="kTopChain">—</div></div>
+<div class="kpi"><div class="k">En çok gidilen yer</div><div class="v" id="kTopChain">—</div></div>
 </div>
 </div>
 <div class="card"><h3>Kategoriye göre</h3><div class="bars" id="byCat"></div></div>
-<div class="card"><h3>Mağazaya göre</h3><div class="bars" id="byChain"></div></div>
+<div class="card"><h3>Mağaza / yere göre</h3><div class="bars" id="byChain"></div></div>
 <div class="card"><h3>En çok harcadığın ürünler</h3><div class="list" id="topProducts"></div></div>
 <div class="card"><h3>Hangi mağazadan en çok ne aldın</h3><div id="topByChain"></div></div>
-<div class="card"><h3>Bu ayın fişleri</h3><div class="list" id="recentReceipts"></div></div>
+<div class="card"><h3>Bu ayın harcamaları</h3><div class="list" id="recentReceipts"></div></div>
 </section>
 
 <!-- ADD -->
 <section id="v-add" class="hidden">
 <div id="addPick">
-<p class="muted" style="margin-top:0">Ne yükleyeceksin?</p>
+<p class="muted" style="margin-top:0">Ne ekleyeceksin?</p>
 <div class="bigpick">
 <label><input type="file" accept="image/*" capture="environment" class="hidden" data-kind="receipt"><div class="ic">🧾</div><b>Fiş çek</b><span class="small muted">Kamera</span></label>
 <label><input type="file" accept="image/*" capture="environment" class="hidden" data-kind="flyer"><div class="ic">🏷️</div><b>Afiş çek</b><span class="small muted">İndirim afişi / etiket</span></label>
 <label><input type="file" accept="image/*" multiple class="hidden" data-kind="receipt"><div class="ic">🖼️</div><b>Galeriden fiş</b><span class="small muted">Birden fazla seçebilirsin</span></label>
 <label><input type="file" accept="image/*" multiple class="hidden" data-kind="flyer"><div class="ic">📰</div><b>Galeriden afiş</b><span class="small muted">Birden fazla seçebilirsin</span></label>
+<label><input type="file" accept="image/*" multiple class="hidden" data-kind="dekont"><div class="ic">💳</div><b>Dekont / online sipariş</b><span class="small muted">Kart slipi, ekran görüntüsü</span></label>
+<label id="manualBtn"><div class="ic">💵</div><b>Nakit harcama</b><span class="small muted">Elle gir</span></label>
 </div>
-<p class="small muted" style="margin-top:16px">İpucu: Fişi düz bir yüzeye koy, tamamı kadrajda ve net olsun. Uzun fişleri ikiye bölmeden tek fotoğrafta çekmeye çalış.</p>
+<p class="small muted" style="margin-top:16px">İpucu: Fişi düz bir yüzeye koy, tamamı kadrajda ve net olsun. Kartla ödediğin market alışverişinin fişini zaten yüklüyorsan aynı harcamanın dekontunu ayrıca yükleme, iki kez sayılır.</p>
 </div>
-<div id="addBusy" class="hidden card loader"><div class="spin"></div><div id="busyText">Fiş okunuyor…</div></div>
+<div id="addBusy" class="hidden card loader"><div class="spin"></div><div id="busyText">Okunuyor…</div></div>
 <div id="addReview" class="hidden"></div>
 </section>
 
@@ -104,7 +106,7 @@
 <div class="row"><input id="joinCode" placeholder="6 haneli kod" maxlength="6" style="text-transform:uppercase"><button id="joinBtn" class="btn sm" style="flex:0">Katıl</button></div>
 </div>
 <div class="card">
-<h3>Tüm fişler ve afişler</h3>
+<h3>Tüm harcamalar ve afişler</h3>
 <div class="list" id="allDocs"></div>
 </div>
 </section>
@@ -125,6 +127,7 @@
 <script src="/app2.js"></script>
 <script src="/app3.js"></script>
 <script src="/app4.js"></script>
+<script src="/app5.js"></script>
 
 </body>
 </html>
