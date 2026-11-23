@@ -52,3 +52,11 @@ Veritabanı değişiklikleri geriye uyumlu yapılır; eski arayüz yeni veritaba
 - Aylık panel: toplam, kategori, mağaza, en çok alınan ürünler, mağaza bazında en çok alınanlar
 - Fiyat karşılaştırma (her mağazada en son fiyat; süresi biten afiş fiyatı sayılmaz), alışveriş listesi
 - Vercel deployment: `dpl_3DukRmxMrDMB5YixgMJf7QMirejH`
+
+## v1.3 — Ortak fiyat havuzu (2026-11-23)
+- marketfiyati.org.tr dış sitelere erişimi kapattı → otomatik çekme kaldırıldı.
+- Yeni: **Ortak fiyat havuzu.** Herkesin fiş/afişindeki ürün fiyatları (sadece ürün adı + market + fiyat + tarih) tüm kullanıcılarda görünür; fiş toplamı, şube, kimin aldığı paylaşılmaz. Varsayılan açık, Hesap → "Ortak fiyat havuzu"ndan kapatılabilir. Fiyatlar ekranında "👥 ortak" rozetiyle görünür; aynı ürün+market için en yeni fiyat gösterilir (60 günden eski ortak fiyat gösterilmez).
+- `web-prices` edge function (Gemini + Google Arama) hazır ama ücretsiz Gemini planında Google Arama kapalı (429); Gemini'ye fatura tanımlanırsa açılabilir.
+- DB: `households.share_prices`, `set_share_prices`, `my_share_prices`, `compare_prices` yeniden yazıldı.
+- Vercel: dpl_FfZithohXauegpL2oirE9Tsxa4D7 · Dal: `surum/v1.3`
+- Geri dönüş: Vercel'de v1.2.1 (dpl_3iLn89fX7zDvML2jyA5uEkuBJzd7) → Promote to Production.

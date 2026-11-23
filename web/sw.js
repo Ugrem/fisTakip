@@ -1,4 +1,4 @@
-const CACHE = "fis-takip-v4";
+const CACHE = "fis-takip-v5";
 const SHELL = ["/", "/index.html", "/style.css", "/app1.js", "/app2.js", "/app3.js", "/app4.js", "/app5.js", "/app6.js", "/manifest.json", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {
