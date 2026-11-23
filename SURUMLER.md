@@ -9,6 +9,19 @@
 
 Veritabanı değişiklikleri geriye uyumlu yapılır; eski arayüz yeni veritabanıyla çalışır.
 
+## v1.2 — 23 Kasım 2026
+**Yenilikler**
+- 🌐 Otomatik güncel fiyat: fişlerindeki ürünlerin fiyatı marketfiyati.org.tr'den (TÜBİTAK) yakındaki A101, BİM, ŞOK, Migros, Tarım Kredi… şubelerinden çekilir
+- Hesap sekmesinde **Açık/Kapalı** düğmesi (varsayılan açık), "Şimdi güncelle" ve "Konumu yenile"
+- Uygulama açılınca günde bir kez arka planda çalışır; konum izni gerekir
+- Fiyatlar ekranında 🌐 "güncel" rozeti, eşleşen ürün adı ve şube
+
+**Teknik**
+- Fiyatlar telefondan çekilir (site yurt dışı sunuculara 418 "Blocked" veriyor; Türk IP'den çalışıyor)
+- Vercel deployment: `dpl_Cav6hRdkmmbb9kpkKD3tUK7Ssqx3` (yeni dosya: `web/app6.js`)
+- DB: `price_observations.source` artık `online` alabilir; `matched_title`, `branch` sütunları; `tracked_products`, `save_online_prices` fonksiyonları
+- Geri dönüş: v1.1 deployment'ını Promote etmek yeterli; online fiyatlar veritabanında kalır ama eski arayüz onları normal fiyat gibi gösterir
+
 ## v1.1 — 21 Kasım 2026
 **Yenilikler**
 - 💵 Nakit harcamayı elle girme (nereye, tutar, tarih, ödeme, kategori, not, isteğe bağlı ürünler)
