@@ -9,6 +9,14 @@
 
 Veritabanı değişiklikleri geriye uyumlu yapılır; eski arayüz yeni veritabanıyla çalışır.
 
+## v1.2.1 — 23 Kasım 2026
+**Düzeltme: gramaj karışıklığı**
+- Gramajı yazan ürünlerde (ör. kaşar peyniri 600 gr) sadece aynı gramaj karşılaştırılır
+- Gramajı belirsiz adet ürünlerde (ör. sadece "çikolata") farklı gramajlar karışmasın diye çevrimiçi fiyat alınmaz; sadece tane fiyatlı ürünler (ekmek, maydanoz…) alınır
+- Fiyatlar ekranında paket boyutu ("399 ₺ / 600 gr") ve kg/lt fiyatı ("665 ₺/kg") birlikte gösterilir
+- Eski mantıkla kaydedilen çevrimiçi fiyatlar silindi, ilk açılışta yeniden çekilir
+- Vercel deployment: `dpl_3iLn89fX7zDvML2jyA5uEkuBJzd7`; DB: `unit_price`, `unit_label`, `pack_size` sütunları
+
 ## v1.2 — 23 Kasım 2026
 **Yenilikler**
 - 🌐 Otomatik güncel fiyat: fişlerindeki ürünlerin fiyatı marketfiyati.org.tr'den (TÜBİTAK) yakındaki A101, BİM, ŞOK, Migros, Tarım Kredi… şubelerinden çekilir

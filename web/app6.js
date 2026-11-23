@@ -1,7 +1,7 @@
 /* ===== v1.2: marketfiyati.org.tr'den otomatik güncel fiyat (telefondan çekilir) ===== */
 const MF_API = "https://api.marketfiyati.org.tr/api/v2/";
 const MF_CHAIN = { a101:"A101", bim:"BİM", sok:"ŞOK", migros:"Migros", carrefour:"CarrefourSA", hakmar:"Hakmar", tarim_kredi:"Tarım Kredi" };
-const MF_KEY = "fis-takip-autoprice";
+const MF_KEY = "fis-takip-autoprice-v2";
 const mfCfg = () => { try { return JSON.parse(localStorage.getItem(MF_KEY)) || {}; } catch { return {}; } };
 const mfSave = (c) => { try { localStorage.setItem(MF_KEY, JSON.stringify({ ...mfCfg(), ...c })); } catch {} };
 const mfOn = () => mfCfg().enabled !== false; // varsayılan: açık
@@ -72,13 +72,13 @@ function mfScore(product, item){
   if (product.unit === "kg") s += isKg ? 3 : -2;
   return s;
 }
-function mfUnitPrice(product, d){
-  if (product.unit === "kg") {
-    const m = String(d.unitPrice || "").match(/([\d.]+,\d+|\d+)\s*₺\s*\/\s*kg/i);
-    if (m) return +m[1].replace(/\./g, "").replace(",", ".");
-  }
-  return +d.price;
+function mfUnit(d){ // "679,92 ₺/Kg" -> {val:679.92, label:"kg"}
+  const m = String(d.unitPrice || "").match(/([\d.]+,\d+|\d+)\s*₺\s*\/\s*(kg|lt|l|adet)/i);
+  if (!m) return null;
+  const lab = m[2].toLowerCase();
+  return { val: +m[1].replace(/\./g, "").replace(",", "."), label: lab === "l" ? "lt" : lab };
 }
+const mfPack = (it) => String(it.refinedVolumeOrWeight || it.refinedQuantityUnit || "").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
 function mfParseTime(s){ // "23.11.2026 07:46"
   const m = String(s || "").match(/(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})/);
   return m ? `${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:00+03:00` : new Date().toISOString();
@@ -109,14 +109,20 @@ async function mfRun(force){
         if (!cands.length) return;
         const best = Math.max(...cands.map(x => x.s));
         const byChain = {};
+        const hasSize = mfSplit(p.name).sizes.length > 0;
         for (const { it, s } of cands) {
           if (s < best - 3) continue;
           for (const d of it.productDepotInfoList || []) {
             const chain = MF_CHAIN[d.marketAdi] || d.marketAdi;
-            const price = mfUnitPrice(p, d);
+            const u = mfUnit(d);
+            // gramajı belirsiz adet ürünlerde sadece "adet" fiyatlı ürünleri al (ekmek, maydanoz…); farklı gramajlar karışmasın
+            if (p.unit !== "kg" && !hasSize && (!u || u.label !== "adet")) continue;
+            if (p.unit === "kg" && (!u || u.label !== "kg")) continue;
+            const price = p.unit === "kg" ? u.val : +d.price; // kg ürün: kg fiyatı; adet ürün: paket fiyatı (aynı gramaj)
             if (!(price > 0)) continue;
             if (!byChain[chain] || price < byChain[chain].price)
-              byChain[chain] = { product_id: p.id, chain, price, unit: p.unit, observed_at: mfParseTime(d.indexTime), title: it.title, branch: d.depotName };
+              byChain[chain] = { product_id: p.id, chain, price, unit: p.unit, observed_at: mfParseTime(d.indexTime),
+                title: it.title, branch: d.depotName, unit_price: u?.val ?? null, unit_label: u?.label ?? null, pack_size: mfPack(it) };
           }
         }
         rows.push(...Object.values(byChain));
@@ -154,7 +160,7 @@ window.search = async function(){
         : `fiş · ${fmtDate(r.observed_at)} (${daysAgo(r.observed_at)})`;
       return `<div class="it"><div class="l"><b>${esc(r.chain)} ${i===0 && rs.length>1 ? `<span class="pill best">en ucuz</span>` : ""}</b>
         <span class="small muted" style="white-space:normal">${src}</span></div>
-        <b>${money(r.price)}<span class="small muted">/${r.unit}</span></b></div>`;
+        <div style="text-align:right;white-space:nowrap"><b>${money(r.price)}<span class="small muted">/${r.unit === "kg" ? "kg" : (r.pack_size || "adet")}</span></b>${r.unit_price && r.unit_label && r.unit_label !== "adet" && r.unit !== "kg" ? `<div class="small muted">${money(r.unit_price)}/${r.unit_label}</div>` : ""}</div></div>`;
     }).join("")}</div></div>`;
   }).join("");
 };
