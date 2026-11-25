@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
 
 // v1.4: Aylık özet için kişisel tavsiyeler (sadece toplu istatistik gönderilir, fiş fotoğrafı yok).
 const CORS = {
@@ -16,6 +17,9 @@ Deno.serve(async (req) => {
     const keyName = ["GEMINI_API_KEY", "GOOGLE_API_KEY"].find((k) => env[k]?.trim()) ?? Object.keys(env).find((k) => /gemini/i.test(k));
     const apiKey = keyName ? env[keyName].trim() : "";
     if (!apiKey) return json({ error: "GEMINI_API_KEY yok" }, 500);
+    const user = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+    const { data: cr, error: ce } = await user.rpc("my_credits");
+    if (ce || cr?.plan !== "pro") return json({ error: "Pro'ya özel" }, 402);
     const { summary } = await req.json();
     if (!summary) return json({ error: "özet yok" }, 400);
     const prompt = `Sen Türkiye'de yaşayan bir kullanıcıya market ve harcama tasarrufu öneren, samimi ama net bir asistansın.

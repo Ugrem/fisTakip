@@ -35,7 +35,7 @@ sb.functions.invoke("parse-image", { body: { image: img.b64, mime: "image/jpeg",
 ]);
 if (fn.error) {
 let detail = fn.error.message;
-try { const j = await fn.error.context.json(); detail = j.detail || j.error || detail; } catch {}
+try { const j = await fn.error.context.json(); detail = j.no_credit ? j.error : (j.error || j.detail || detail); if (j.no_credit) setTimeout(() => window.openUpgrade?.(), 1500); } catch {}
 throw new Error(detail);
 }
 window.dispatchEvent(new Event("fis:scanned"));

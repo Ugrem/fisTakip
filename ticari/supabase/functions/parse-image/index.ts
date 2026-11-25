@@ -111,6 +111,7 @@ function json(obj: unknown, status = 200) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  let refundOnCrash: (() => Promise<void>) | null = null;
   try {
     const env = Deno.env.toObject();
     const keyName = ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_KEY"].find((k) => env[k]?.trim())
@@ -132,12 +133,18 @@ Deno.serve(async (req) => {
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
     });
-    // TİCARİ: giriş zorunlu + aylık okuma hakkı (ücretsiz 30)
+    // TİCARİ: giriş zorunlu + kredi (fiş/afiş/dekont = 1 kredi; başarısız okumada iade)
     const { data: who } = await supabase.auth.getUser();
     if (!who?.user) return json({ error: "Giriş gerekli" }, 401);
+    if (!["receipt", "flyer", "dekont"].includes(kind)) return json({ error: "Geçersiz tür" }, 400);
     if (image.length > 8_000_000) return json({ error: "Fotoğraf çok büyük" }, 413);
-    const { error: limErr } = await supabase.rpc("consume_scan", { p_limit: Number(Deno.env.get("FREE_MONTHLY_SCANS") ?? 30) });
-    if (limErr) return json({ error: limErr.message.replace(/^LIMIT:\s*/, ""), limit: true }, 402);
+    const { data: creditId, error: credErr } = await supabase.rpc("consume_credit", { p_kind: kind });
+    if (credErr) {
+      const noCredit = /^KREDI:/.test(credErr.message);
+      return json({ error: credErr.message.replace(/^KREDI:\s*/, ""), no_credit: noCredit }, noCredit ? 402 : 500);
+    }
+    const refund = () => supabase.rpc("refund_credit", { p_id: creditId }).then(() => {}, () => {});
+    refundOnCrash = refund;
     const { data: prods } = await Promise.race([
       supabase.from("products").select("name").order("name").limit(500),
       new Promise<any>((r) => setTimeout(() => r({ data: [] }), 5000)),
@@ -171,9 +178,11 @@ Deno.serve(async (req) => {
       }
       last = r;
     }
+    await refund();
     const limit = last?.status === 429;
-    return json({ error: limit ? "Günlük okuma limiti doldu, yarın sabah 10:00'dan sonra tekrar dene ya da elle gir" : "Okunamadı, birazdan tekrar dene", status: last?.status, detail: last?.body?.error?.message }, 502);
+    return json({ error: limit ? "Okuma servisi şu an yoğun, krediniz iade edildi. Birazdan tekrar dene ya da elle gir" : "Okunamadı, kredin iade edildi. Birazdan tekrar dene", status: last?.status, detail: last?.body?.error?.message }, 502);
   } catch (e) {
+    await refundOnCrash?.();
     return json({ error: String(e) }, 500);
   }
 });

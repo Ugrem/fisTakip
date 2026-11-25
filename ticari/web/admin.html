@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yönetim Paneli — Fiş Takip</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+:root{--brand:#0f766e;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--danger:#dc2626;--ok:#16a34a}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#0f172a;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5}
+header b{font-size:16px}header nav{display:flex;gap:4px;flex-wrap:wrap}header nav button{background:none;border:0;color:#cbd5e1;padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit}
+header nav button.on{background:#1e293b;color:#fff}header .sp{flex:1}header a{color:#cbd5e1;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:12px;padding:14px;border:1px solid var(--line)}.kpi .k{color:var(--muted);font-size:12px}.kpi .v{font-size:24px;font-weight:700;margin-top:2px}
+.kpi .s{font-size:12px;color:var(--muted)}.card{background:#fff;border-radius:12px;padding:16px;border:1px solid var(--line);margin-bottom:16px}
+.card h3{margin:0 0 12px;font-size:15px}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;color:var(--muted);font-weight:600}
+input,select,textarea{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}textarea{width:100%}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}.btn:disabled{opacity:.5}
+.btn.light{background:#e2e8f0;color:var(--ink)}.btn.sm{padding:4px 10px;font-size:12px}.btn.danger{background:var(--danger)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;background:#e2e8f0}.pill.pro{background:#ccfbf1;color:#115e59}
+.pill.warn{background:#fef3c7;color:#92400e}.pill.bad{background:#fee2e2;color:#991b1b}.muted{color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.chart{display:flex;align-items:flex-end;gap:4px;height:120px}
+.chart div{flex:1;background:var(--brand);border-radius:4px 4px 0 0;min-height:2px;position:relative}.chart div span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted)}
+.chartx{display:flex;gap:4px;font-size:10px;color:var(--muted)}.chartx span{flex:1;text-align:center}
+.center{display:flex;min-height:80vh;align-items:center;justify-content:center;text-align:center}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;z-index:99}
+dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:92%}dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}dialog input,dialog select{width:100%}
+@media(max-width:800px){.two{grid-template-columns:1fr}.hide-m{display:none}}
+</style>
+</head>
+<body>
+<div id="gate" class="center"><div><h2>Yönetim Paneli</h2><p class="muted" id="gateMsg">Kontrol ediliyor…</p></div></div>
+
+<div id="app" class="hidden">
+<header>
+  <b>🛠 Fiş Takip Admin</b>
+  <nav>
+    <button data-t="dash" class="on">Genel bakış</button><button data-t="users">Kullanıcılar</button>
+    <button data-t="notify">Bildirim</button><button data-t="settings">Ayarlar</button><button data-t="audit">Kayıtlar</button>
+  </nav>
+  <span class="sp"></span><span id="meMail" class="muted hide-m"></span><a href="/">Uygulamaya dön</a>
+</header>
+<main>
+  <section id="t-dash">
+    <div class="grid" id="kpis"></div>
+    <div class="two">
+      <div class="card"><h3>Yeni kayıtlar (14 gün)</h3><div class="chart" id="cSignups"></div><div class="chartx" id="xSignups"></div></div>
+      <div class="card"><h3>Fiş/afiş okumaları (14 gün)</h3><div class="chart" id="cScans"></div><div class="chartx" id="xScans"></div></div>
+    </div>
+    <p class="muted small">MRR: aktif Pro abonelerin aylık geliri (yıllıklar 11 $/ay sayılır). Ödeme sağlayıcısı komisyonu ve vergiler düşülmemiştir.</p>
+  </section>
+
+  <section id="t-users" class="hidden">
+    <div class="card">
+      <div class="row" style="margin-bottom:12px"><input id="uq" placeholder="E-posta ara…" style="flex:1;min-width:200px"><button class="btn" id="uSearch">Ara</button></div>
+      <div style="overflow:auto"><table><thead><tr><th>E-posta</th><th>Paket</th><th>Bu ay</th><th>Bonus</th><th class="hide-m">Fiş</th><th class="hide-m">Kayıt</th><th class="hide-m">Son giriş</th><th></th></tr></thead><tbody id="uRows"></tbody></table></div>
+      <div class="row" style="margin-top:12px;justify-content:space-between"><span class="muted" id="uInfo"></span>
+        <div class="row"><button class="btn light sm" id="uPrev">‹ Önceki</button><button class="btn light sm" id="uNext">Sonraki ›</button></div></div>
+    </div>
+  </section>
+
+  <section id="t-notify" class="hidden">
+    <div class="card" style="max-width:560px">
+      <h3>Toplu bildirim gönder</h3>
+      <label class="muted">Kime</label><br><select id="bTarget"><option value="all">Bildirimi açık herkes</option><option value="free">Sadece ücretsiz kullanıcılar</option><option value="pro">Sadece Pro kullanıcılar</option></select>
+      <p><label class="muted">Başlık (en fazla 80)</label><br><input id="bTitle" maxlength="80" style="width:100%"></p>
+      <p><label class="muted">Mesaj (en fazla 240)</label><br><textarea id="bBody" maxlength="240" rows="3"></textarea></p>
+      <button class="btn" id="bSend">Gönder</button>
+      <p class="muted small">Bildirimler en geç 10 dakika içinde gönderilir. Spam gibi kullanma; kullanıcılar bildirimi kapatabilir.</p>
+    </div>
+  </section>
+
+  <section id="t-settings" class="hidden">
+    <div class="card" style="max-width:560px">
+      <h3>Paket ayarları</h3>
+      <table id="sTable"></table>
+      <p class="muted small">Fiyatlar burada sadece gösterim ve gelir hesabı içindir; gerçek tahsilat fiyatını Paddle panelinden de değiştirmen gerekir.</p>
+    </div>
+  </section>
+
+  <section id="t-audit" class="hidden">
+    <div class="card"><h3>Yönetici işlem kayıtları</h3><table><thead><tr><th>Zaman</th><th>Yönetici</th><th>İşlem</th><th>Hedef</th><th>Detay</th></tr></thead><tbody id="aRows"></tbody></table></div>
+  </section>
+</main>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/config.js"></script>
+<script src="/admin.js"></script>
+</body>
+</html>

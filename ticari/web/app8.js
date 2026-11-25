@@ -2,10 +2,13 @@
 
 /* --- Ayarlar kartları --- */
 $("#v-settings .card").insertAdjacentHTML("afterend", `
-<div class="card" id="usageCard">
-  <h3>📊 Kullanım</h3>
-  <div id="usageText" class="small muted">Yükleniyor…</div>
-  <div class="track" style="margin-top:8px"><div class="fill" id="usageBar" style="width:0%"></div></div>
+<div class="card" id="planCard">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0">💳 Paketim</h3><span class="pill" id="planPill" style="flex:0 0 auto">—</span></div>
+  <div style="margin:10px 0 4px"><span class="big" id="credAvail" style="font-size:28px">—</span> <span class="muted small">kredi kaldı</span></div>
+  <div class="track"><div class="fill" id="credBar" style="width:0%"></div></div>
+  <div class="small muted" id="credText" style="margin-top:6px"></div>
+  <div id="planActions" style="margin-top:12px"></div>
+  <p class="small muted" style="margin:10px 0 0">Her fiş, afiş veya dekont okuması 1 kredi. Elle giriş ücretsiz. Okuma başarısız olursa kredi iade edilir.</p>
 </div>
 <div class="card" id="pushCard">
   <h3>🔔 Bildirimler</h3>
@@ -19,23 +22,83 @@ $("#v-settings .card").insertAdjacentHTML("afterend", `
 </div>
 <div class="card" id="dangerCard">
   <h3>Hesap ve veriler</h3>
-  <div class="row" style="flex-wrap:wrap;gap:8px">
-    <button class="btn light sm" id="exportBtn" style="flex:0">Verilerimi indir (JSON)</button>
-    <button class="btn danger sm" id="deleteBtn" style="flex:0">Hesabımı sil</button>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    <button class="btn light sm" id="exportBtn" style="flex:0 0 auto;white-space:nowrap">Verilerimi indir</button>
+    <button class="btn danger sm" id="deleteBtn" style="flex:0 0 auto;white-space:nowrap">Hesabımı sil</button>
   </div>
   <p class="small muted" style="margin:8px 0 0"><a href="/gizlilik.html" target="_blank">Gizlilik Politikası</a> · <a href="/kosullar.html" target="_blank">Kullanım Koşulları</a></p>
 </div>`);
 
-/* --- Kullanım hakkı --- */
-async function loadUsage(){
-  const { data } = await sb.rpc("my_usage");
-  if (!data) return;
-  const lim = data.monthly_limit, used = data.used_this_month;
-  $("#usageText").innerHTML = data.plan === "premium"
-    ? `<b>Premium</b> · bu ay ${used} okuma (sınırsız)`
-    : `Ücretsiz paket · bu ay <b>${used}/${lim}</b> fiş/afiş okuma hakkı kullandın.`;
-  $("#usageBar").style.width = data.plan === "premium" ? "100%" : Math.min(100, used / lim * 100) + "%";
+/* --- Paket ve kredi --- */
+let credits = null;
+const fmtD = (d) => d ? new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "";
+async function loadCredits(){
+  const { data, error } = await sb.rpc("my_credits");
+  if (error || !data) return;
+  credits = data;
+  const pro = data.plan === "pro", allow = data.monthly_allowance, used = Math.min(data.monthly_used, allow);
+  $("#planPill").textContent = pro ? (data.billing === "yearly" ? "Pro · Yıllık" : "Pro · Aylık") : "Ücretsiz";
+  $("#planPill").style.cssText = pro ? "background:#0f766e;color:#fff" : "";
+  $("#credAvail").textContent = data.available;
+  $("#credBar").style.width = allow ? Math.max(0, (allow - used) / allow * 100) + "%" : "0%";
+  $("#credText").innerHTML = `Bu ay ${used}/${allow} aylık kredi kullanıldı · ${fmtD(data.resets_at)}'de yenilenir`
+    + (data.bonus ? ` · +${data.bonus} hediye kredi` : "")
+    + (pro && data.status === "canceled" ? `<br>Abonelik iptal edildi; ${fmtD(data.period_end)} tarihine kadar Pro.` : "")
+    + (pro && data.status === "past_due" ? `<br><b style="color:var(--danger)">Ödeme alınamadı.</b> Kartını güncelle.` : "");
+  const acts = $("#planActions");
+  if (isNative) { acts.innerHTML = ""; return; }                     // mağaza kuralları: uygulama içinde harici ödeme yok
+  acts.innerHTML = pro
+    ? `<button class="btn light sm" id="manageSub">Aboneliği yönet / iptal et</button>`
+    : `<div class="small" style="margin-bottom:8px"><b>Pro:</b> ayda <b>100 kredi</b>, fiyat düşüş bildirimleri, aylık PDF özet</div>
+       <button class="btn block" id="buyYearly" style="display:flex;justify-content:space-between;align-items:center">
+         <span>Yıllık Pro · <b>${CFG.PRICE_YEARLY_USD_PER_MONTH} $/ay</b></span><span class="pill" style="background:#fef3c7;color:#92400e;flex:0 0 auto">%${Math.round((1 - CFG.PRICE_YEARLY_USD_PER_MONTH / CFG.PRICE_MONTHLY_USD) * 100)} indirim</span></button>
+       <button class="btn ghost block" id="buyMonthly" style="margin-top:8px">Aylık Pro · ${CFG.PRICE_MONTHLY_USD} $/ay</button><div class="small muted" style="margin-top:6px">Yıllık: tek seferde ${CFG.PRICE_YEARLY_USD_PER_MONTH * 12} $. İstediğin an iptal, dönem sonuna kadar Pro kalırsın.</div>`;
+  $("#buyYearly")?.addEventListener("click", () => checkout("yearly"));
+  $("#buyMonthly")?.addEventListener("click", () => checkout("monthly"));
+  $("#manageSub")?.addEventListener("click", async (e) => {
+    e.target.disabled = true;
+    const { data, error } = await sb.functions.invoke("billing-portal", { body: {} });
+    e.target.disabled = false;
+    if (error || !data?.url) return toast("Portal açılamadı, birazdan tekrar dene");
+    location.href = data.url;
+  });
 }
+
+let paddleReady = null;
+function loadPaddle(){
+  return paddleReady ??= new Promise((res, rej) => {
+    const sc = document.createElement("script"); sc.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+    sc.onload = () => {
+      if (CFG.PADDLE_ENV === "sandbox") window.Paddle.Environment.set("sandbox");
+      window.Paddle.Initialize({ token: CFG.PADDLE_CLIENT_TOKEN, eventCallback: (ev) => {
+        if (ev.name === "checkout.completed") { window.Paddle.Checkout.close(); toast("Ödeme alındı, Pro açılıyor…", 4000); waitForPro(); }
+      }});
+      res(window.Paddle);
+    };
+    sc.onerror = () => { paddleReady = null; rej(new Error("Ödeme sayfası yüklenemedi")); };
+    document.head.appendChild(sc);
+  });
+}
+async function checkout(billing){
+  try {
+    const P = await loadPaddle();
+    P.Checkout.open({
+      items: [{ priceId: billing === "yearly" ? CFG.PADDLE_PRICE_YEARLY : CFG.PADDLE_PRICE_MONTHLY, quantity: 1 }],
+      customer: { email: me.email },
+      customData: { user_id: me.id },
+      settings: { displayMode: "overlay", locale: "tr", theme: "light" },
+    });
+  } catch (e) { toast(e.message); }
+}
+async function waitForPro(){                                         // webhook gelene kadar (en fazla ~1 dk) bekle
+  for (let i = 0; i < 20; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    await loadCredits();
+    if (credits?.plan === "pro") { toast("Pro aktif! 🎉 Ayda 100 kredi seni bekliyor."); return; }
+  }
+  toast("Ödeme alındı; Pro birkaç dakika içinde açılacak.");
+}
+window.openUpgrade = () => { go("settings"); setTimeout(() => $("#planCard").scrollIntoView({ behavior: "smooth" }), 200); };
 
 /* --- Bildirimler: Capacitor (APK/iOS uygulaması) veya Web Push --- */
 const isNative = !!window.Capacitor?.isNativePlatform?.();
@@ -100,7 +163,13 @@ $("#deleteBtn").onclick = async () => {
 
 (function init(){
   if (!(info && me)) return setTimeout(init, 800);
-  loadUsage();
+  // bildirimden gelen derin linkler: /?ara=domates · /?ozet=1
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("ara")) { go("prices"); $("#q").value = qs.get("ara"); window.search?.(); }
+  else if (qs.get("ozet")) { go("home"); setTimeout(() => $("#repBtn")?.click(), 800); }
+  if (qs.has("ara") || qs.has("ozet") || qs.has("onay") || qs.has("kayit")) history.replaceState(null, "", location.pathname);
+  loadCredits();
+  sb.rpc("is_admin").then(({ data }) => { if (data) $("#dangerCard").insertAdjacentHTML("beforeend", `<p class="small" style="margin:8px 0 0"><a href="/admin.html">🛠 Yönetim paneli</a></p>`); });
   if (window.Notification?.permission === "granted" || isNative) navigator.serviceWorker?.ready.then(r => r.pushManager?.getSubscription()).then(s => s && pushReady());
 })();
-window.addEventListener("fis:scanned", loadUsage);
+window.addEventListener("fis:scanned", loadCredits);

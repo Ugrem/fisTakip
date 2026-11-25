@@ -44,10 +44,11 @@ ${full.length ? `<div class="card"><h3>Hepsini tek mağazadan alırsan (birim fi
 $("#copyCode").onclick = () => { navigator.clipboard?.writeText(info?.invite_code || ""); toast("Kod kopyalandı"); };
 $("#joinBtn").onclick = async () => {
 const code = $("#joinCode").value.trim();
-if (code.length < 6) return toast("6 haneli kodu gir");
+if (code.length < 6 || code.length > 8) return toast("Davet kodunu eksiksiz gir");
 if (!confirm("Bu haneye katılınca kendi hanendeki kayıtları göremezsin. Devam?")) return;
-const { error } = await sb.rpc("join_household", { code });
+const { data: joined, error } = await sb.rpc("join_household", { code });
 if (error) return toast(error.message);
+if (!joined) return toast("Davet kodu bulunamadı");
 toast("Haneye katıldın ✓"); $("#joinCode").value = ""; await loadInfo(); loadDocs();
 };
 async function loadDocs(){

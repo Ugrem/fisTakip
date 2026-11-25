@@ -87,6 +87,8 @@ function ruleTips(s, sav){
 
 async function buildReport(){
   const btn = $("#repBtn");
+  const { data: cr } = await sb.rpc("my_credits");
+  if (cr?.plan !== "pro") { toast("Aylık PDF özet ve kişisel tavsiyeler Pro'ya özel", 3500); window.openUpgrade?.(); return; }
   const pm = `${month.getFullYear()}-${String(month.getMonth()+1).padStart(2,"0")}-01`;
   if (!__stats || __statsMonth !== pm) {
     const { data, error } = await sb.rpc("monthly_stats", { p_month: pm });

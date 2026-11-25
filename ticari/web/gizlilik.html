@@ -16,7 +16,8 @@
 <li><b>Yüklediğin belgeler:</b> fiş, afiş, dekont ve ekran görüntüsü fotoğrafları; bunlardan okunan market adı, tarih, ürünler, fiyatlar, toplam tutar, ödeme yöntemi (nakit/kart — kart numarası okunmaz ve saklanmaz).</li>
 <li><b>Elle girdiğin harcamalar</b> ve notların.</li>
 <li><b>Bildirim bilgileri:</b> bildirim izni verirsen cihazının bildirim adresi/anahtarı.</li>
-<li><b>Teknik kayıtlar:</b> giriş zamanları, hata kayıtları, kullanım sayısı (aylık okuma hakkı için).</li>
+<li><b>Teknik kayıtlar:</b> giriş zamanları, hata kayıtları, kredi kullanım kayıtları.</li>
+<li><b>Abonelik bilgileri:</b> paket, dönem, ödeme sağlayıcısındaki müşteri/abonelik numarası (kart bilgisi değil).</li>
 </ul>
 <p>Konum, rehber, mikrofon gibi verilere erişmeyiz.</p>
 
@@ -34,6 +35,7 @@
 <ul>
 <li><b>Supabase</b> (veritabanı, dosya depolama, kimlik doğrulama) — [bölge: AB].</li>
 <li><b>Google Gemini API</b> (fotoğraf okuma ve aylık tavsiyeler) — yalnızca fotoğraf/özet gönderilir, e-posta adresin gönderilmez.</li>
+<li><b>Paddle</b> (Pro abonelik ödemeleri; kart bilgin doğrudan Paddle'a girilir, bize gelmez — biz sadece abonelik durumunu ve müşteri numarasını alırız).</li>
 <li><b>Vercel</b> (web sitesinin barındırılması), <b>[e-posta servis sağlayıcısı]</b> (onay ve şifre e-postaları), <b>Google Firebase / Apple</b> (mobil bildirimler).</li>
 </ul>
 <p>Verilerini reklam amacıyla satmayız veya kişisel olarak üçüncü kişilerle paylaşmayız.</p>

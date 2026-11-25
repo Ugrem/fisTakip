@@ -85,7 +85,9 @@ sb.auth.onAuthStateChange((ev, session) => {
   }
   setTimeout(() => session ? enterApp(session.user) : showAuth(), 0);
 });
-if (/onay=1/.test(location.search)) setTimeout(() => toast("E-postan onaylandı ✓", 3500), 800);
+if (/onay=1/.test(location.search)) setTimeout(() => toast("E-postan onaylandı ✓ Şimdi giriş yapabilirsin.", 3500), 800);
+if (/kayit=1/.test(location.search)) setMode("signup");
+if (/[?&]e=/.test(location.search)) $("#email").value = new URLSearchParams(location.search).get("e") || "";
 
 $("#logoutBtn").onclick = () => sb.auth.signOut();
 function showAuth(){ me=null; $("#appView").classList.add("hidden"); $("#authView").classList.remove("hidden"); }
