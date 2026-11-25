@@ -1,0 +1,10 @@
+{
+  "appId": "com.ALANADIN.fistakip",
+  "appName": "Fiş Takip",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] },
+    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#0f766e" }
+  }
+}

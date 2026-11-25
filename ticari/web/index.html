@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Fiş Takip">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Fiş Takip</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<section id="authView" class="auth hidden">
+<img src="/icon-192.png" class="logo" alt="">
+<h2 class="center" style="margin:0 0 4px">Fiş Takip</h2>
+<p class="center muted" style="margin:0 0 20px">Fişini çek, harcamanı ve fiyatları takip et.</p>
+<div class="card">
+<div class="seg"><button id="segLogin" class="on">Giriş</button><button id="segSignup">Kayıt ol</button></div>
+<label class="f">E-posta</label>
+<input id="email" type="email" autocomplete="email" placeholder="ornek@mail.com">
+<label class="f">Şifre</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="En az 8 karakter, harf + rakam">
+<label id="consentRow" class="small hidden" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;cursor:pointer"><input type="checkbox" id="consent" style="width:18px;height:18px;flex:0 0 18px;margin-top:2px"><span><a href="/gizlilik.html" target="_blank">Gizlilik Politikası ve KVKK Aydınlatma Metni</a>'ni ve <a href="/kosullar.html" target="_blank">Kullanım Koşulları</a>'nı okudum, kabul ediyorum.</span></label>
+<button id="authBtn" class="btn block" style="margin-top:16px">Giriş yap</button>
+<p id="authMsg" class="small muted center" style="margin:10px 0 0"></p>
+<p class="small center" style="margin:8px 0 0"><a href="#" id="forgot">Şifremi unuttum</a></p>
+</div>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="appView" class="hidden">
+<header class="top"><h1 id="title">Panel</h1><span id="hhName" class="pill"></span></header>
+<main class="wrap">
+
+<!-- HOME / DASHBOARD -->
+<section id="v-home">
+<div class="monthbar"><button id="mPrev">‹</button><b id="mLabel"></b><button id="mNext">›</button></div>
+<div class="card">
+<div class="muted small">Bu ay toplam harcama</div>
+<div class="big" id="kTotal">—</div>
+<div class="small" id="kDelta"></div>
+<div class="kpis">
+<div class="kpi"><div class="k">Harcama sayısı</div><div class="v" id="kCount">—</div></div>
+<div class="kpi"><div class="k">Harcama başı ortalama</div><div class="v" id="kAvg">—</div></div>
+<div class="kpi"><div class="k">En çok harcanan kategori</div><div class="v" id="kTopCat">—</div></div>
+<div class="kpi"><div class="k">En çok gidilen yer</div><div class="v" id="kTopChain">—</div></div>
+</div>
+</div>
+<div class="card"><h3>Kategoriye göre</h3><div class="bars" id="byCat"></div></div>
+<div class="card"><h3>Mağaza / yere göre</h3><div class="bars" id="byChain"></div></div>
+<div class="card"><h3>En çok harcadığın ürünler</h3><div class="list" id="topProducts"></div></div>
+<div class="card"><h3>Hangi mağazadan en çok ne aldın</h3><div id="topByChain"></div></div>
+<div class="card"><h3>Bu ayın harcamaları</h3><div class="list" id="recentReceipts"></div></div>
+</section>
+
+<!-- ADD -->
+<section id="v-add" class="hidden">
+<div id="addPick">
+<p class="muted" style="margin-top:0">Ne ekleyeceksin?</p>
+<div class="bigpick">
+<label><input type="file" accept="image/*" capture="environment" class="hidden" data-kind="receipt"><div class="ic">🧾</div><b>Fiş çek</b><span class="small muted">Kamera</span></label>
+<label><input type="file" accept="image/*" capture="environment" class="hidden" data-kind="flyer"><div class="ic">🏷️</div><b>Afiş çek</b><span class="small muted">İndirim afişi / etiket</span></label>
+<label><input type="file" accept="image/*" multiple class="hidden" data-kind="receipt"><div class="ic">🖼️</div><b>Galeriden fiş</b><span class="small muted">Birden fazla seçebilirsin</span></label>
+<label><input type="file" accept="image/*" multiple class="hidden" data-kind="flyer"><div class="ic">📰</div><b>Galeriden afiş</b><span class="small muted">Birden fazla seçebilirsin</span></label>
+<label><input type="file" accept="image/*" multiple class="hidden" data-kind="dekont"><div class="ic">💳</div><b>Dekont / online sipariş</b><span class="small muted">Kart slipi, ekran görüntüsü</span></label>
+<label id="manualBtn"><div class="ic">💵</div><b>Nakit harcama</b><span class="small muted">Elle gir</span></label>
+</div>
+<p class="small muted" style="margin-top:16px">İpucu: Fişi düz bir yüzeye koy, tamamı kadrajda ve net olsun. Kartla ödediğin market alışverişinin fişini zaten yüklüyorsan aynı harcamanın dekontunu ayrıca yükleme, iki kez sayılır.</p>
+</div>
+<div id="addBusy" class="hidden card loader"><div class="spin"></div><div id="busyText">Okunuyor…</div></div>
+<div id="addReview" class="hidden"></div>
+</section>
+
+<!-- PRICES -->
+<section id="v-prices" class="hidden">
+<div class="seg"><button id="segSearch" class="on">Ürün ara</button><button id="segList">Alışveriş listesi</button></div>
+<div id="pSearch">
+<input id="q" type="search" placeholder="Örn. domates, süt, yumurta…" autocomplete="off">
+<p class="small muted">Her mağazadaki <b>en son</b> fiyat gösterilir. Süresi bitmiş afiş fiyatları sayılmaz.</p>
+<div id="pResults"></div>
+</div>
+<div id="pList" class="hidden">
+<textarea id="shopList" rows="6" placeholder="Her satıra bir ürün:&#10;domates&#10;süt&#10;yumurta&#10;ekmek"></textarea>
+<button id="shopBtn" class="btn block" style="margin-top:10px">En ucuz nereden alırım?</button>
+<div id="shopResult" style="margin-top:14px"></div>
+</div>
+</section>
+
+<!-- SETTINGS -->
+<section id="v-settings" class="hidden">
+<div class="card">
+<h3>Hesap</h3>
+<div id="meEmail"></div>
+<button id="logoutBtn" class="btn light sm" style="margin-top:10px">Çıkış yap</button>
+</div>
+<div class="card">
+<h3>Aile / ortak hesap</h3>
+<p class="small muted" style="margin-top:0">Bu kodu ailene ver. Onlar kendi e-postalarıyla kayıt olup kodu girince aynı fişleri ve paneli görürsünüz.</p>
+<div class="row"><div><div class="small muted">Davet kodun</div><div class="code" id="inviteCode">——</div></div><div style="flex:0"><button id="copyCode" class="btn ghost sm">Kopyala</button></div></div>
+<div class="small muted" id="memberCount" style="margin-top:6px"></div>
+<label class="f">Başka bir haneye katıl</label>
+<div class="row"><input id="joinCode" placeholder="6 haneli kod" maxlength="6" style="text-transform:uppercase"><button id="joinBtn" class="btn sm" style="flex:0">Katıl</button></div>
+</div>
+<div class="card">
+<h3>Tüm harcamalar ve afişler</h3>
+<div class="list" id="allDocs"></div>
+</div>
+</section>
+</main>
+
+<nav class="tabs">
+<button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Panel</button>
+<button data-v="add"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span></button>
+<button data-v="prices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Fiyatlar</button>
+<button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Hesap</button>
+</nav>
+</div>
+
+<div id="modal" class="modal hidden"><div class="sheet" id="modalBody"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/config.js"></script>
+<script src="/app1.js"></script>
+<script src="/app2.js"></script>
+<script src="/app3.js"></script>
+<script src="/app4.js"></script>
+<script src="/app5.js"></script>
+<script src="/app6.js"></script>
+<script src="/app8.js"></script>
+
+</body>
+</html>
