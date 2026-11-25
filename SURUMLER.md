@@ -60,3 +60,9 @@ Veritabanı değişiklikleri geriye uyumlu yapılır; eski arayüz yeni veritaba
 - DB: `households.share_prices`, `set_share_prices`, `my_share_prices`, `compare_prices` yeniden yazıldı.
 - Vercel: dpl_FfZithohXauegpL2oirE9Tsxa4D7 · Dal: `surum/v1.3`
 - Geri dönüş: Vercel'de v1.2.1 (dpl_3iLn89fX7zDvML2jyA5uEkuBJzd7) → Promote to Production.
+
+## v1.4 — Aylık özet indir (2026-11-26)
+- Panelde "📄 Aylık özet indir": toplam, kategori, market, ödeme yöntemi, en çok alınanlar, "daha ucuza alabilirdin" tablosu (senin + ortak havuz fiyatları), AI tavsiyeleri, en çok harcanan marketin kart/fırsat bilgisi. "PDF olarak kaydet" ile indirilir.
+- Yeni edge function `monthly-advice` (Gemini, sadece toplu özet gönderilir). Gemini yanıt vermezse kural tabanlı tavsiyeler.
+- Market kart bilgileri (Migros Money, A101 uygulaması/Hadi, BİM, Cepte ŞOK, CarrefourSA Kart, File) Kasım 2026'da kontrol edildi, `web/app7.js` içinde.
+- Vercel: dpl_DLC45bL2UwfzcoqpDsnbjwndUnLT · Dal: `surum/v1.4` · Geri dönüş: v1.3 (dpl_FfZithohXauegpL2oirE9Tsxa4D7) → Promote.

@@ -41,3 +41,6 @@ window.search = async function(){
     }).join("")}</div></div>`;
   }).join("");
 };
+
+/* v1.4: aylık özet modülünü yükle */
+(function(){ const sc = document.createElement("script"); sc.src = "/app7.js?v=1.4"; document.body.appendChild(sc); })();
