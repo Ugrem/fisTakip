@@ -71,6 +71,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     defaults: { run: { working-directory: ticari/mobile } }
     env:
       APP_URL: ${{ inputs.app_url || vars.APP_URL || 'https://app.ALANADIN.com' }}
@@ -113,6 +114,17 @@ jobs:
           path: |
             ticari/mobile/android/app/build/outputs/bundle/release/*.aab
             ticari/mobile/android/app/build/outputs/apk/**/*.apk
+      - name: Telefona doğrudan kurulum için APK'yı "Releases"a koy (elle çalıştırmada)
+        if: github.event_name == 'workflow_dispatch'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        working-directory: ticari/mobile/android/app/build/outputs/apk
+        run: |
+          APK=$(ls release/*.apk 2>/dev/null | head -1 || true); [ -z "$APK" ] && APK=$(ls debug/*.apk | head -1)
+          cp "$APK" $RUNNER_TEMP/FisTakip.apk
+          gh release view apk-son -R ${{ github.repository }} >/dev/null 2>&1 || \
+            gh release create apk-son -R ${{ github.repository }} --target ${{ github.sha }} --prerelease --title "Fiş Takip APK (son derleme)" --notes "Telefona doğrudan kurulum için. Google Play'e yüklenmez."
+          gh release upload apk-son $RUNNER_TEMP/FisTakip.apk --clobber -R ${{ github.repository }}
+          gh release edit apk-son -R ${{ github.repository }} --notes "Derleme #${{ github.run_number }} · adres: ${{ env.APP_URL }} · paket: ${{ env.APP_ID }}. Telefona doğrudan kurulum içindir, Google Play'e yüklenmez."
       - name: Google Play (dahili test) yükle
         if: env.PLAY_JSON != ''
         uses: r0adkll/upload-google-play@v1
