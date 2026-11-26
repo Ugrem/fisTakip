@@ -24,5 +24,6 @@
     "@capacitor/cli": "latest",
     "@trapezedev/configure": "latest",
     "typescript": "latest"
-  }
+  },
+  "type": "module"
 }

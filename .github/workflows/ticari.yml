@@ -27,7 +27,7 @@ jobs:
       web: ${{ steps.f.outputs.web }}
       mobile: ${{ steps.f.outputs.mobile }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 2 }
       - id: f
         run: |
@@ -45,8 +45,8 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Uygulama (app.alanadin.com) → Vercel
         if: env.VERCEL_TOKEN != ''
@@ -70,10 +70,10 @@ jobs:
       BUILD_NUMBER: ${{ github.run_number }}
       PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - run: npm install --no-audit --no-fund
       - run: echo "VERSION_NAME=$(node -p "require('./package.json').version")" >> $GITHUB_ENV
@@ -126,8 +126,8 @@ jobs:
       BUILD_NUMBER: ${{ github.run_number }}
       ASC_KEY: ${{ secrets.ASC_KEY_P8_B64 }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
       - run: echo "VERSION_NAME=$(node -p "require('./package.json').version")" >> $GITHUB_ENV
@@ -149,7 +149,8 @@ jobs:
         run: |
           echo "$ASC_KEY" | base64 -d > $RUNNER_TEMP/AuthKey.p8
           AUTH="-allowProvisioningUpdates -authenticationKeyPath $RUNNER_TEMP/AuthKey.p8 -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -destination 'generic/platform=iOS' \
+          if [ -d App.xcworkspace ]; then PRJ="-workspace App.xcworkspace"; else PRJ="-project App.xcodeproj"; fi   # Capacitor 8+: SPM (workspace yok)
+          xcodebuild $PRJ -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath $RUNNER_TEMP/App.xcarchive DEVELOPMENT_TEAM=$TEAM_ID CODE_SIGN_STYLE=Automatic $AUTH archive
           cat > $RUNNER_TEMP/export.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -162,4 +163,5 @@ jobs:
         working-directory: ticari/mobile/ios/App
         run: |
           echo "::warning::App Store Connect anahtarı yok, sadece simülatör derlemesi yapılıyor"
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          if [ -d App.xcworkspace ]; then PRJ="-workspace App.xcworkspace"; else PRJ="-project App.xcodeproj"; fi
+          xcodebuild $PRJ -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
