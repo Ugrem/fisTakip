@@ -26,7 +26,7 @@ $$("header nav button").forEach(b => b.onclick = () => show(b.dataset.t));
 function show(t) {
   $$("main section").forEach(s => s.classList.toggle("hidden", s.id !== "t-" + t));
   $$("header nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
-  ({ dash: loadDash, users: loadUsers, settings: loadSettings, audit: loadAudit }[t] || (() => {}))();
+  ({ dash: loadDash, users: loadUsers, ads: loadAds, settings: loadSettings, audit: loadAudit }[t] || (() => {}))();
 }
 
 /* --- genel bakış --- */
@@ -141,4 +141,66 @@ async function loadAudit() {
   const rows = await rpc("admin_audit_log", { p_limit: 100 });
   $("#aRows").innerHTML = rows.map(r => `<tr><td>${dt(r.created_at)}</td><td>${esc(r.admin || "—")}</td><td>${esc(r.action)}</td><td>${esc(r.target || "")}</td>
     <td class="muted" style="font-size:12px">${esc(JSON.stringify(r.detail || {}))}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Kayıt yok</td></tr>`;
+}
+
+/* --- reklamlar --- */
+const SLOT_TR = { home_top: "Panel üstü", home_bottom: "Panel altı", prices: "Fiyatlar", after_save: "Yükle ekranı" };
+let adsCache = [];
+$("#adNew").onclick = () => adDialog({});
+async function loadAds() {
+  adsCache = await rpc("admin_ads");
+  const now = Date.now();
+  $("#adRows").innerHTML = adsCache.map((a, i) => {
+    const live = a.active && new Date(a.starts_at) <= now && (!a.ends_at || new Date(a.ends_at) > now);
+    const ctr = a.views ? (a.clicks / a.views * 100).toFixed(1) + "%" : "—";
+    return `<tr><td>${a.image_url ? `<img src="${esc(a.image_url)}" style="width:40px;height:40px;object-fit:cover;border-radius:8px">` : ""}</td>
+      <td><b>${esc(a.title)}</b>${a.advertiser ? `<div class="muted" style="font-size:12px">${esc(a.advertiser)}</div>` : ""}</td>
+      <td>${SLOT_TR[a.slot]}</td><td>${a.audience === "all" ? "Herkes" : "Sadece ücretsiz"}</td>
+      <td style="font-size:12px">${day(a.starts_at)}${a.ends_at ? " → " + day(a.ends_at) : " → süresiz"}<br>${live ? '<span class="pill pro">yayında</span>' : a.active ? '<span class="pill warn">bekliyor/bitti</span>' : '<span class="pill">kapalı</span>'}</td>
+      <td>${num(a.views)}<div class="muted" style="font-size:11px">7g: ${num(a.views_7d)}</div></td><td>${num(a.clicks)}<div class="muted" style="font-size:11px">7g: ${num(a.clicks_7d)}</div></td><td>${ctr}</td>
+      <td><div class="row" style="flex-wrap:nowrap"><button class="btn light sm" data-ad-edit="${i}">Düzenle</button><button class="btn light sm" data-ad-toggle="${i}">${a.active ? "Durdur" : "Başlat"}</button><button class="btn danger sm" data-ad-del="${i}">Sil</button></div></td></tr>`;
+  }).join("") || `<tr><td colspan="9" class="muted">Henüz reklam yok. "+ Yeni reklam" ile ekle.</td></tr>`;
+  $$("[data-ad-edit]").forEach(b => b.onclick = () => adDialog(adsCache[b.dataset.adEdit]));
+  $$("[data-ad-toggle]").forEach(b => b.onclick = async () => { const a = adsCache[b.dataset.adToggle]; await rpc("admin_ad_save", { p: { ...a, active: !a.active } }); loadAds(); });
+  $$("[data-ad-del]").forEach(b => b.onclick = async () => { const a = adsCache[b.dataset.adDel];
+    if (!confirm(`"${a.title}" reklamı ve istatistikleri silinsin mi?`)) return; await rpc("admin_ad_delete", { p_id: a.id }); toast("Silindi"); loadAds(); });
+}
+const toLocal = (d) => d ? new Date(new Date(d).getTime() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
+function adDialog(a) {
+  dialog(`<h3 style="margin:0">${a.id ? "Reklamı düzenle" : "Yeni reklam"}</h3>
+    <label>Yer</label><select name="slot">${Object.entries(SLOT_TR).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+    <label>Başlık (2-60)</label><input name="title" maxlength="60" required minlength="2" value="${esc(a.title || "")}">
+    <label>Kısa açıklama (en fazla 140, boş bırakılırsa büyük görsel gösterilir)</label><input name="body" maxlength="140" value="${esc(a.body || "")}">
+    <label>Görsel (kare veya yatay, en fazla 1 MB)</label><input type="file" name="img" accept="image/png,image/jpeg,image/webp">
+    ${a.image_url ? `<div class="muted" style="font-size:12px;margin-top:4px">Mevcut görsel korunur, yenisini seçersen değişir.</div>` : ""}
+    <label>Link (https:// ile başlamalı)</label><input name="link_url" type="url" pattern="https://.*" placeholder="https://..." value="${esc(a.link_url || "")}">
+    <label>Buton yazısı (en fazla 24)</label><input name="cta" maxlength="24" placeholder="İncele" value="${esc(a.cta || "")}">
+    <label>Reklamveren (sadece sen görürsün)</label><input name="advertiser" maxlength="80" value="${esc(a.advertiser || "")}">
+    <label>Kime gösterilsin</label><select name="audience"><option value="free">Sadece ücretsiz kullanıcılar (Pro reklamsız)</option><option value="all">Herkes</option></select>
+    <label>Ağırlık (1-100, yüksek = daha sık)</label><input name="weight" type="number" min="1" max="100" value="${a.weight || 1}">
+    <label>Başlangıç</label><input name="starts_at" type="datetime-local" value="${toLocal(a.starts_at || new Date())}">
+    <label>Bitiş (boş = süresiz)</label><input name="ends_at" type="datetime-local" value="${toLocal(a.ends_at)}">`,
+    async (fd) => {
+      let image_url = a.image_url || null;
+      const f = fd.get("img");
+      if (f && f.size) {
+        if (f.size > 1024 * 1024) return toast("Görsel 1 MB'tan büyük olamaz", 4000);
+        const path = `${crypto.randomUUID()}.${(f.type.split("/")[1] || "jpg").replace("jpeg", "jpg")}`;
+        const { error } = await sb.storage.from("ads").upload(path, f, { contentType: f.type, cacheControl: "604800" });
+        if (error) return toast("Görsel yüklenemedi: " + error.message, 4000);
+        image_url = sb.storage.from("ads").getPublicUrl(path).data.publicUrl;
+      }
+      const link = (fd.get("link_url") || "").trim();
+      if (link && !/^https:\/\//.test(link)) return toast("Link https:// ile başlamalı", 4000);
+      const ends = fd.get("ends_at"), starts = fd.get("starts_at");
+      if (ends && starts && new Date(ends) <= new Date(starts)) return toast("Bitiş, başlangıçtan sonra olmalı", 4000);
+      await rpc("admin_ad_save", { p: {
+        id: a.id || null, slot: fd.get("slot"), title: fd.get("title").trim(), body: fd.get("body").trim(), image_url, link_url: link,
+        cta: fd.get("cta").trim(), advertiser: fd.get("advertiser").trim(), audience: fd.get("audience"), weight: +fd.get("weight") || 1,
+        starts_at: starts ? new Date(starts).toISOString() : null, ends_at: ends ? new Date(ends).toISOString() : "",
+        active: a.id ? a.active : true } });
+      toast("Reklam kaydedildi"); loadAds();
+    });
+  if (a.slot) $("#dlgForm select[name=slot]").value = a.slot;
+  if (a.audience) $("#dlgForm select[name=audience]").value = a.audience;
 }

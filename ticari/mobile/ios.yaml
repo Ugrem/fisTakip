@@ -1,0 +1,26 @@
+# iOS yerel ayarları (Trapeze)
+vars:
+  APP_ID:
+    default: com.ALANADIN.fistakip
+  VERSION_NAME:
+    default: 2.2.0
+  BUILD_NUMBER:
+    default: '1'
+platforms:
+  ios:
+    targets:
+      App:
+        bundleId: $APP_ID
+        version: $VERSION_NAME
+        buildNumber: $BUILD_NUMBER
+        plist:
+        - replace: true
+          entries:
+          - NSCameraUsageDescription: Fiş ve afiş fotoğrafı çekmek için kamera kullanılır.
+          - NSPhotoLibraryUsageDescription: Galeriden fiş, afiş veya dekont seçmek
+              için kullanılır.
+          - ITSAppUsesNonExemptEncryption: false
+          - UIBackgroundModes:
+            - remote-notification
+        entitlements:
+        - aps-environment: production

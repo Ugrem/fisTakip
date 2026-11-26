@@ -1,5 +1,5 @@
-const CACHE = "fis-takip-ticari-v1";
-const SHELL = ["/", "/index.html", "/style.css", "/app1.js", "/app2.js", "/app3.js", "/app4.js", "/app5.js", "/app6.js", "/app7.js", "/app8.js", "/config.js", "/manifest.json", "/icon-192.png"];
+const CACHE = "fis-takip-ticari-v2";
+const SHELL = ["/", "/index.html", "/style.css", "/app1.js", "/app2.js", "/app3.js", "/app4.js", "/app5.js", "/app6.js", "/app7.js", "/app8.js", "/app9.js", "/config.js", "/manifest.json", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

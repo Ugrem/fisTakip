@@ -28,7 +28,7 @@ input,select,textarea{font:inherit;padding:7px 10px;border:1px solid var(--line)
 .chartx{display:flex;gap:4px;font-size:10px;color:var(--muted)}.chartx span{flex:1;text-align:center}
 .center{display:flex;min-height:80vh;align-items:center;justify-content:center;text-align:center}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;z-index:99}
-dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:92%}dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog{border:0;border-radius:14px;padding:20px;max-width:440px;width:92%;max-height:90vh;overflow:auto}dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}dialog input,dialog select{width:100%}
 @media(max-width:800px){.two{grid-template-columns:1fr}.hide-m{display:none}}
 </style>
@@ -41,7 +41,7 @@ dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}d
   <b>🛠 Fiş Takip Admin</b>
   <nav>
     <button data-t="dash" class="on">Genel bakış</button><button data-t="users">Kullanıcılar</button>
-    <button data-t="notify">Bildirim</button><button data-t="settings">Ayarlar</button><button data-t="audit">Kayıtlar</button>
+    <button data-t="ads">Reklamlar</button><button data-t="notify">Bildirim</button><button data-t="settings">Ayarlar</button><button data-t="audit">Kayıtlar</button>
   </nav>
   <span class="sp"></span><span id="meMail" class="muted hide-m"></span><a href="/">Uygulamaya dön</a>
 </header>
@@ -61,6 +61,14 @@ dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}d
       <div style="overflow:auto"><table><thead><tr><th>E-posta</th><th>Paket</th><th>Bu ay</th><th>Bonus</th><th class="hide-m">Fiş</th><th class="hide-m">Kayıt</th><th class="hide-m">Son giriş</th><th></th></tr></thead><tbody id="uRows"></tbody></table></div>
       <div class="row" style="margin-top:12px;justify-content:space-between"><span class="muted" id="uInfo"></span>
         <div class="row"><button class="btn light sm" id="uPrev">‹ Önceki</button><button class="btn light sm" id="uNext">Sonraki ›</button></div></div>
+    </div>
+  </section>
+
+  <section id="t-ads" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Reklamlar</h3><button class="btn" id="adNew">+ Yeni reklam</button></div>
+      <p class="muted small" style="margin-top:0">Yerler: <b>Panel üstü</b>, <b>Panel altı</b>, <b>Fiyatlar</b>, <b>Yükle ekranı</b>. Aynı yerde birden fazla reklam varsa ağırlığa göre dönüşümlü gösterilir. "Sadece ücretsiz" seçilirse Pro kullanıcılar görmez.</p>
+      <div style="overflow:auto"><table><thead><tr><th></th><th>Başlık</th><th>Yer</th><th>Kitle</th><th>Tarih</th><th>Gösterim</th><th>Tıklama</th><th>TO</th><th></th></tr></thead><tbody id="adRows"></tbody></table></div>
     </div>
   </section>
 

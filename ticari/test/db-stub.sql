@@ -48,3 +48,7 @@ create function public._upsert_product(hh uuid, p_name text, p_cat text, p_unit 
 create function public.set_share_prices(p_on boolean) returns boolean language sql as $$ select p_on $$;
 create function public.my_share_prices() returns boolean language sql as $$ select true $$;
 create function public.compare_prices(q text) returns setof public.latest_prices language sql as $$ select * from public.latest_prices limit 0 $$;
+create table storage.buckets (id text primary key, name text, public boolean);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+alter table storage.objects enable row level security;
+create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name,'/') $$;

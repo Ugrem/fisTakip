@@ -1,0 +1,20 @@
+# Android yerel ayarları (Trapeze)
+vars:
+  APP_ID:
+    default: com.ALANADIN.fistakip
+  VERSION_NAME:
+    default: 2.2.0
+  BUILD_NUMBER:
+    default: '1'
+platforms:
+  android:
+    packageName: $APP_ID
+    versionName: $VERSION_NAME
+    versionCode: $BUILD_NUMBER
+    manifest:
+    - file: AndroidManifest.xml
+      target: manifest
+      merge: "<manifest>\n  <uses-permission android:name=\"android.permission.INTERNET\"\
+        \ />\n  <uses-permission android:name=\"android.permission.CAMERA\" />\n \
+        \ <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"\
+        \ />\n</manifest>\n"

@@ -112,3 +112,46 @@ insert into receipts(household_id,chain,purchased_at,total,user_id) select house
 insert into receipt_items(receipt_id,household_id,product_id,raw_name,unit_price,line_total) select r.id,r.household_id,p.id,'DOMATES',70,70 from receipts r join products p on p.household_id=r.household_id and p.name='domates' where r.chain='ŞOK';
 insert into price_observations(household_id,product_id,chain,price,unit,observed_at,source) select household_id,id,'ŞOK',55,'kg',now()+interval '1 minute','receipt' from products where name='domates' limit 1;
 select 'queue pro', (select email from auth.users where id=user_id), kind, body from notification_queue where kind='price_drop';
+\set ON_ERROR_STOP 0
+insert into auth.users(id,email,email_confirmed_at,created_at) values
+ ('11111111-1111-1111-1111-111111111111','a@x.com',now(),now()-interval '10 days'),
+ ('22222222-2222-2222-2222-222222222222','b@x.com',now(),now()-interval '10 days'),
+ ('44444444-4444-4444-4444-444444444444','c@x.com',now(),now()-interval '10 days'),
+ ('33333333-3333-3333-3333-333333333333','admin@x.com',now(),now());
+insert into admins values ('33333333-3333-3333-3333-333333333333');
+-- A: abone, aktif değil → hatırlatma alır. B: abone, dün okuma yaptı → almaz. C: abone değil → almaz.
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false); select save_push_subscription('web',null,'https://p/a','{}');
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false); select save_push_subscription('web',null,'https://p/b','{}'); select consume_credit('receipt');
+select 'bad pref'; select set_notify_pref('evil', true);
+select set_notify_pref('aktuel', true);
+reset role;
+select 'inactive', enqueue_engagement('inactive');
+select 'inactive again (cap)', enqueue_engagement('inactive');
+select 'aktuel (B opt-in, ama A 48s cap; B aktif)', enqueue_engagement('aktuel');
+select 'queue', (select email from auth.users where id=user_id), kind, title from notification_queue order by id;
+set role authenticated; select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select 'user call (yetki hatası)'; select enqueue_engagement('inactive');
+reset role;
+-- REKLAM
+set role authenticated; select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333',false);
+select 'save ad', admin_ad_save('{"slot":"home_top","title":"Kırtasiye %20","body":"Okul indirimi","link_url":"https://ornek.com","cta":"İncele","audience":"free","weight":3}') is not null;
+select 'save ad all', admin_ad_save('{"slot":"home_top","title":"Herkese","link_url":"https://x.com","audience":"all"}') is not null;
+select 'bad link'; select admin_ad_save('{"slot":"home_top","title":"Kötü","link_url":"javascript:alert(1)"}');
+select 'bad slot'; select admin_ad_save('{"slot":"popup","title":"Kötü"}');
+reset role;
+set role authenticated; select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select 'free sees', count(distinct active_ad('home_top')->>'title') from generate_series(1,40);
+select 'non-admin save'; select admin_ad_save('{"slot":"home_top","title":"hack"}');
+select 'direct ads read', count(*) from ads;
+select track_ad((select (active_ad('home_top')->>'id')::uuid), 'view'), track_ad((select (active_ad('home_top')->>'id')::uuid), 'click');
+reset role;
+set role service_role; select billing_apply('11111111-1111-1111-1111-111111111111','active','monthly',now()+interval '30 days','paddle','c','s',now()); reset role;
+set role authenticated; select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select 'pro sees only all', string_agg(distinct active_ad('home_top')->>'title', ',') from generate_series(1,30);
+select 'empty slot', active_ad('prices');
+reset role;
+set role authenticated; select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333',false);
+select 'admin list', jsonb_array_length(admin_ads()), (select sum((x->>'views')::int + (x->>'clicks')::int) from jsonb_array_elements(admin_ads()) x);
+select admin_ad_delete((select (x->>'id')::uuid from jsonb_array_elements(admin_ads()) x limit 1)); select 'after delete', jsonb_array_length(admin_ads());
+reset role;

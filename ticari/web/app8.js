@@ -15,7 +15,7 @@ $("#v-settings .card").insertAdjacentHTML("afterend", `
   <p class="small muted" style="margin-top:0" id="pushHint">Fiyat düşünce, aylık özetin hazır olunca ve haftalık hatırlatmalar için bildirim al.</p>
   <button class="btn ghost sm" id="pushBtn">Bildirimleri aç</button>
   <div id="pushPrefs" class="hidden" style="margin-top:10px">
-    ${[["price_drop","Takip ettiğim üründe fiyat düşünce"],["monthly","Aylık özetim hazır olunca"],["weekly","Haftalık fiş yükleme hatırlatması"]]
+    ${[["reminders","Fiş ekleme hatırlatmaları (en fazla 2 günde 1)"],["price_drop","Aldığım üründe fiyat düşünce (Pro)"],["monthly","Aylık özetim hazır olunca"],["aktuel","Salı/Cuma aktüel günü hatırlatması"],["tips","Haftalık tasarruf ipucu"]]
       .map(([k,l]) => `<label class="row" style="cursor:pointer;margin:6px 0"><span>${l}</span><input type="checkbox" data-pref="${k}" checked style="flex:0;width:20px;height:20px"></label>`).join("")}
     <button class="btn light sm" id="pushTest" style="margin-top:6px">Test bildirimi gönder</button>
   </div>
@@ -106,29 +106,35 @@ const b64ToU8 = (b) => { const p = "=".repeat((4 - b.length % 4) % 4); const s =
 
 async function enablePush(){
   try {
-    if (isNative) {
-      const { PushNotifications } = window.Capacitor.Plugins;
-      const perm = await PushNotifications.requestPermissions();
-      if (perm.receive !== "granted") return toast("Bildirim izni verilmedi");
-      PushNotifications.addListener("registration", async (t) => {
-        await sb.rpc("save_push_subscription", { p_kind: window.Capacitor.getPlatform(), p_token: t.value, p_endpoint: null, p_keys: null });
-        pushReady();
+    if (isNative) {                                   // Android + iOS: Firebase Cloud Messaging (tek token tipi, tek gönderim yolu)
+      const FM = window.Capacitor.Plugins.FirebaseMessaging;
+      if (!FM) return toast("Bildirim bu sürümde desteklenmiyor");
+      const perm = await FM.requestPermissions();
+      if (perm.receive !== "granted") { toast("Bildirim izni verilmedi"); return false; }
+      const save = (token) => sb.rpc("save_push_subscription", { p_kind: window.Capacitor.getPlatform(), p_token: token, p_endpoint: null, p_keys: null });
+      FM.addListener("tokenReceived", (e) => e?.token && save(e.token));                 // token yenilenirse
+      FM.addListener("notificationActionPerformed", (e) => {                           // bildirime dokununca ilgili ekrana git
+        const u = e?.notification?.data?.url; if (u && u.startsWith("/")) location.href = u;
       });
-      await PushNotifications.register();
-      return;
+      const { token } = await FM.getToken();
+      const { error } = await save(token);
+      if (error) throw error;
+      pushReady();
+      return true;
     }
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
       return toast(/iPhone|iPad/.test(navigator.userAgent) ? "iPhone'da bildirim için önce Paylaş → Ana Ekrana Ekle" : "Bu tarayıcı bildirim desteklemiyor");
     }
     const perm = await Notification.requestPermission();
-    if (perm !== "granted") return toast("Bildirim izni verilmedi");
+    if (perm !== "granted") { toast("Bildirim izni verilmedi"); return false; }
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(CFG.VAPID_PUBLIC_KEY) });
     const j = sub.toJSON();
     const { error } = await sb.rpc("save_push_subscription", { p_kind: "web", p_token: null, p_endpoint: j.endpoint, p_keys: j.keys });
     if (error) throw error;
     pushReady();
-  } catch (e) { toast("Bildirim açılamadı: " + (e.message || e)); }
+    return true;
+  } catch (e) { toast("Bildirim açılamadı: " + (e.message || e)); return false; }
 }
 async function pushReady(){
   $("#pushBtn").textContent = "Bildirimler açık ✓"; $("#pushBtn").disabled = true;
@@ -170,6 +176,7 @@ $("#deleteBtn").onclick = async () => {
   if (qs.has("ara") || qs.has("ozet") || qs.has("onay") || qs.has("kayit")) history.replaceState(null, "", location.pathname);
   loadCredits();
   sb.rpc("is_admin").then(({ data }) => { if (data) $("#dangerCard").insertAdjacentHTML("beforeend", `<p class="small" style="margin:8px 0 0"><a href="/admin.html">🛠 Yönetim paneli</a></p>`); });
-  if (window.Notification?.permission === "granted" || isNative) navigator.serviceWorker?.ready.then(r => r.pushManager?.getSubscription()).then(s => s && pushReady());
+  if (isNative) { window.Capacitor.Plugins.FirebaseMessaging?.checkPermissions().then(p => p.receive === "granted" && enablePush()); }   // token güncel kalsın
+  else if (window.Notification?.permission === "granted") navigator.serviceWorker?.ready.then(r => r.pushManager?.getSubscription()).then(s => s && pushReady());
 })();
 window.addEventListener("fis:scanned", loadCredits);

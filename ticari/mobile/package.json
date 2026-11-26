@@ -1,22 +1,28 @@
 {
   "name": "fis-takip-mobile",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.2.0",
+  "description": "Fiş Takip Android + iOS kabuğu. Canlı web uygulamasını açar (capacitor.config.ts → server.url).",
   "scripts": {
-    "copy-web": "rm -rf www && cp -r ../web www",
-    "sync": "npm run copy-web && npx cap sync",
-    "android": "npm run sync && npx cap open android",
-    "ios": "npm run sync && npx cap open ios"
+    "add:android": "cap add android",
+    "add:ios": "cap add ios",
+    "assets": "capacitor-assets generate --iconBackgroundColor '#0f766e' --iconBackgroundColorDark '#0f766e' --splashBackgroundColor '#0f766e' --splashBackgroundColorDark '#0f766e'",
+    "sync": "cap sync",
+    "prepare:android": "npm run assets -- --android && trapeze run android.yaml -y --android-project android && cap sync android",
+    "prepare:ios": "npm run assets -- --ios && trapeze run ios.yaml -y --ios-project ios/App && cap sync ios"
   },
   "dependencies": {
-    "@capacitor/android": "^7.0.0",
-    "@capacitor/camera": "^7.0.0",
-    "@capacitor/core": "^7.0.0",
-    "@capacitor/ios": "^7.0.0",
-    "@capacitor/push-notifications": "^7.0.0",
-    "@capacitor/splash-screen": "^7.0.0"
+    "@capacitor-firebase/messaging": "latest",
+    "@capacitor/android": "latest",
+    "@capacitor/core": "latest",
+    "@capacitor/ios": "latest",
+    "@capacitor/splash-screen": "latest",
+    "firebase": "latest"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.0.0"
+    "@capacitor/assets": "latest",
+    "@capacitor/cli": "latest",
+    "@trapezedev/configure": "latest",
+    "typescript": "latest"
   }
 }

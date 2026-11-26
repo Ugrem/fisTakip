@@ -1,0 +1,165 @@
+# Fiş Takip (ticari) — tek kod, üç platform
+# - ticari/web veya ticari/landing değişince → web yayınlanır. Android/iOS uygulamaları web'i canlı açtığı için
+#   ÜÇÜ BİRDEN güncellenir (mağazaya yeni sürüm gerekmez).
+# - ticari/mobile değişince (ikon, izin, eklenti) veya elle çalıştırınca → Android (AAB+APK) ve iOS (App Store Connect) derlenir.
+# Gerekli GitHub secret'ları ticari/README.md'de. Secret yoksa ilgili adım atlanır, iş bozulmaz.
+name: ticari
+
+on:
+  push:
+    branches: [ticari]
+    paths: ["ticari/web/**", "ticari/landing/**", "ticari/mobile/**", ".github/workflows/ticari.yml"]
+  workflow_dispatch:
+    inputs:
+      mobile:
+        description: "Android + iOS derlensin mi?"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ticari-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.f.outputs.web }}
+      mobile: ${{ steps.f.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - id: f
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "web=true" >> $GITHUB_OUTPUT; echo "mobile=${{ inputs.mobile }}" >> $GITHUB_OUTPUT; exit 0; fi
+          CH=$(git diff --name-only HEAD~1 HEAD || true)
+          echo "web=$(echo "$CH" | grep -qE '^ticari/(web|landing)/' && echo true || echo false)" >> $GITHUB_OUTPUT
+          echo "mobile=$(echo "$CH" | grep -qE '^ticari/mobile/|^.github/workflows/' && echo true || echo false)" >> $GITHUB_OUTPUT
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Uygulama (app.alanadin.com) → Vercel
+        if: env.VERCEL_TOKEN != ''
+        env: { VERCEL_PROJECT_ID: "${{ secrets.VERCEL_PROJECT_ID_APP }}" }
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" --cwd ticari/web
+      - name: Tanıtım sitesi (alanadin.com) → Vercel
+        if: env.VERCEL_TOKEN != ''
+        env: { VERCEL_PROJECT_ID: "${{ secrets.VERCEL_PROJECT_ID_LANDING }}" }
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" --cwd ticari/landing
+      - if: env.VERCEL_TOKEN == ''
+        run: echo "::warning::VERCEL_TOKEN yok, web yayını atlandı"
+
+  android:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: ticari/mobile } }
+    env:
+      APP_URL: ${{ vars.APP_URL || 'https://app.ALANADIN.com' }}
+      APP_ID: ${{ vars.APP_ID || 'com.ALANADIN.fistakip' }}
+      BUILD_NUMBER: ${{ github.run_number }}
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm install --no-audit --no-fund
+      - run: echo "VERSION_NAME=$(node -p "require('./package.json').version")" >> $GITHUB_ENV
+      - run: npx cap add android
+      - name: Firebase (google-services.json)
+        env: { GS: "${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_B64 }}" }
+        run: if [ -n "$GS" ]; then echo "$GS" | base64 -d > android/app/google-services.json; else echo "::warning::google-services.json yok, bildirimler çalışmaz"; fi
+      - run: npm run prepare:android
+      - name: İmzalı derleme (AAB + APK)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: ticari/mobile/android
+        run: |
+          chmod +x gradlew
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > $RUNNER_TEMP/release.keystore
+            SIGN="-Pandroid.injected.signing.store.file=$RUNNER_TEMP/release.keystore -Pandroid.injected.signing.store.password=$KS_PASS -Pandroid.injected.signing.key.alias=$KEY_ALIAS -Pandroid.injected.signing.key.password=$KEY_PASS"
+            ./gradlew bundleRelease assembleRelease $SIGN
+          else
+            echo "::warning::Keystore yok, sadece test APK'sı (debug) üretiliyor"
+            ./gradlew assembleDebug
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ github.run_number }}
+          path: |
+            ticari/mobile/android/app/build/outputs/bundle/release/*.aab
+            ticari/mobile/android/app/build/outputs/apk/**/*.apk
+      - name: Google Play (dahili test) yükle
+        if: env.PLAY_JSON != ''
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.APP_ID }}
+          releaseFiles: ticari/mobile/android/app/build/outputs/bundle/release/*.aab
+          track: internal
+          status: draft
+
+  ios:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: macos-latest
+    defaults: { run: { working-directory: ticari/mobile } }
+    env:
+      APP_URL: ${{ vars.APP_URL || 'https://app.ALANADIN.com' }}
+      APP_ID: ${{ vars.APP_ID || 'com.ALANADIN.fistakip' }}
+      BUILD_NUMBER: ${{ github.run_number }}
+      ASC_KEY: ${{ secrets.ASC_KEY_P8_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: echo "VERSION_NAME=$(node -p "require('./package.json').version")" >> $GITHUB_ENV
+      - run: npx cap add ios
+      - name: Firebase (GoogleService-Info.plist)
+        env: { GSI: "${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_B64 }}" }
+        run: |
+          if [ -n "$GSI" ]; then echo "$GSI" | base64 -d > ios/App/App/GoogleService-Info.plist; ruby scripts/ios-firebase.rb;
+          else echo "::warning::GoogleService-Info.plist yok, bildirimler çalışmaz"; fi
+      - run: node scripts/patch-appdelegate.mjs
+      - run: npm run prepare:ios
+      - name: Derle ve App Store Connect'e (TestFlight) yükle
+        if: env.ASC_KEY != ''
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        working-directory: ticari/mobile/ios/App
+        run: |
+          echo "$ASC_KEY" | base64 -d > $RUNNER_TEMP/AuthKey.p8
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $RUNNER_TEMP/AuthKey.p8 -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath $RUNNER_TEMP/App.xcarchive DEVELOPMENT_TEAM=$TEAM_ID CODE_SIGN_STYLE=Automatic $AUTH archive
+          cat > $RUNNER_TEMP/export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string>
+          <key>teamID</key><string>$TEAM_ID</string><key>signingStyle</key><string>automatic</string></dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath $RUNNER_TEMP/App.xcarchive -exportOptionsPlist $RUNNER_TEMP/export.plist -exportPath $RUNNER_TEMP/out $AUTH
+      - name: İmzasız test derlemesi (Apple hesabı bağlanmadan)
+        if: env.ASC_KEY == ''
+        working-directory: ticari/mobile/ios/App
+        run: |
+          echo "::warning::App Store Connect anahtarı yok, sadece simülatör derlemesi yapılıyor"
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

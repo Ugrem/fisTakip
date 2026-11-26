@@ -25,6 +25,12 @@
       { id: "u3", email: "<b>xss</b>@x.com", created_at: "2026-11-20T00:00:00Z", last_sign_in_at: null, confirmed: false, plan: "free", billing: null, plan_status: "active", current_period_end: null, bonus_credits: 0, used_month: 2, receipts: 1, is_admin: false } ] },
     admin_audit_log: [{ id: 1, action: "grant_credits", detail: { amount: 5 }, created_at: "2026-11-25T00:00:00Z", admin: "admin@x.com", target: "ali@x.com" }],
     admin_broadcast: 42,
+    active_ad: (a) => a.p_slot === "home_top" ? { id: "ad1", slot: "home_top", title: "Kırtasiye %20 indirim", body: "Okul alışverişinde", image_url: null, link_url: "https://ornek.com", cta: "İncele" }
+                     : a.p_slot === "prices" ? { id: "ad2", slot: "prices", title: "Büyük görsel reklam", body: null, image_url: "https://cdn.ornek.com/a.png", link_url: "https://ornek.com/b", cta: null } : null,
+    track_ad: null,
+    admin_ads: [{ id: "ad1", slot: "home_top", title: "Kırtasiye %20 indirim", body: "Okul", image_url: null, link_url: "https://ornek.com", cta: "İncele", advertiser: "Kırtasiye X", audience: "free", weight: 3,
+      starts_at: "2026-11-01T00:00:00Z", ends_at: null, active: true, created_at: "2026-11-01T00:00:00Z", views: 1200, clicks: 36, views_7d: 300, clicks_7d: 9 }],
+    admin_ad_save: "ad-new", admin_ad_delete: null,
   }, S.rpc || {});
   window.supabase = { createClient(){
     return {
@@ -38,7 +44,7 @@
       },
       rpc(fn, args){ __calls.push(["rpc", fn, args]); const d = RPC[fn]; return q(typeof d === "function" ? d(args) : d === undefined ? null : d); },
       from(t){ __calls.push(["from", t]); return q(t === "app_settings" ? [{ key: "free_monthly_credits", value: 20 }, { key: "pro_monthly_credits", value: 100 }, { key: "price_monthly_usd", value: 15 }, { key: "price_yearly_usd_per_month", value: 11 }] : []); },
-      storage: { from(){ return { upload: async () => ({ error: null }), createSignedUrl: async () => ({ data: null }), remove: async () => ({}) }; } },
+      storage: { from(b){ return { upload: async (p) => { __calls.push(["upload", b, p]); return { error: null }; }, getPublicUrl: (p) => ({ data: { publicUrl: `https://x.supabase.co/storage/v1/object/public/${b}/${p}` } }), createSignedUrl: async () => ({ data: null }), remove: async () => ({}) }; } },
       functions: { invoke: async (fn, o) => { __calls.push(["fn", fn, o]); return S.fn?.[fn] ?? { data: { tips: ["t1"] }, error: null }; } },
     };
   }};

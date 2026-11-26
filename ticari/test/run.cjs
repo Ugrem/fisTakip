@@ -7,8 +7,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 async function page(browser, root, url, mockCfg, vp) {
   const ctx = await browser.newContext({ viewport: vp || { width: 390, height: 844 } });
   const p = await ctx.newPage(); const errs = [];
+  await p.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }); Notification.requestPermission = async () => 'denied'; } catch {} });
   p.on('pageerror', e => errs.push('pageerror: ' + e.message));
-  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::|service ?worker/i.test(m.text())) errs.push('console: ' + m.text()); });
+  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::|service ?worker|fetching the script/i.test(m.text())) errs.push('console: ' + m.text()); });
   await p.route('**/*', async (r) => {
     const u = new URL(r.request().url());
     if (u.hostname === 'cdn.jsdelivr.net') return r.fulfill({ contentType: 'application/javascript', body: `window.__MOCK=${JSON.stringify(mockCfg || {})};` + mock });
@@ -16,7 +17,7 @@ async function page(browser, root, url, mockCfg, vp) {
       if (fs.existsSync(f)) return r.fulfill({ contentType: types[path.extname(f)] || 'text/plain', body: fs.readFileSync(f) }); return r.fulfill({ status: 404, body: '' }); }
     return r.abort();
   });
-  await p.goto('http://app.test' + url); await p.waitForTimeout(700);
+  await p.goto('https://app.test' + url); await p.waitForTimeout(700);
   return { p, errs, ctx };
 }
 (async () => {
@@ -108,5 +109,43 @@ async function page(browser, root, url, mockCfg, vp) {
     await p.click('button[data-t=dash]'); await p.waitForTimeout(300); await p.screenshot({ path: '/tmp/admin.png' }); }
   { const { p } = await page(b, WEB, '/admin.html', { loggedIn: true, admin: false });
     ok((await p.textContent('#gateMsg')).includes('yetkin yok'), 'admin: yetkisiz kullanıcı engellenir'); }
+  // 5) Reklam alanları + izinli bildirim sorusu
+  { const { p, errs } = await page(b, WEB, '/', { loggedIn: true });
+    await p.waitForTimeout(2200);
+    ok(await p.locator('.adbox[data-slot=home_top]').count() === 1, 'reklam: panel üstünde gösterildi');
+    ok((await p.textContent('.adbox[data-slot=home_top]')).includes('Reklam'), 'reklam: "Reklam" etiketi var');
+    ok(await p.getAttribute('.adbox[data-slot=home_top]', 'rel') === 'noopener noreferrer sponsored', 'reklam: güvenli link');
+    ok(await p.evaluate(() => __calls.some(c => c[1] === 'track_ad' && c[2].p_event === 'view')), 'reklam: görüntülenme sayıldı');
+    await p.evaluate(() => go('prices')); await p.waitForTimeout(800);
+    ok(await p.locator('.adbox.wide img').count() === 1, 'reklam: fiyatlar sayfasında büyük görsel');
+    await p.evaluate(() => go('home')); await p.waitForTimeout(800);
+    ok(await p.locator('.adbox[data-slot=home_top]').count() === 1, 'reklam: sekme değişince çoğalmıyor');
+    ok(!(await p.isVisible('#askYes')), 'bildirim: kullanıcı fiş eklemeden sorulmaz');
+    await p.evaluate(() => window.dispatchEvent(new Event('fis:scanned'))); await p.waitForTimeout(1900);
+    ok(await p.isVisible('#askYes'), 'bildirim: ilk fişten sonra izin sorusu çıkar');
+    ok((await p.textContent('#modalBody')).includes('2 günde 1'), 'bildirim: sıklık bilgisi yazıyor');
+    await p.click('#askNo'); await p.evaluate(() => window.dispatchEvent(new Event('fis:scanned'))); await p.waitForTimeout(1900);
+    ok(!(await p.isVisible('#askYes')), 'bildirim: "Şimdi değil" sonrası hemen tekrar sorulmaz');
+    await p.evaluate(() => go('settings')); await p.waitForTimeout(300);
+    ok(await p.locator('#pushPrefs [data-pref]').count() === 5, 'bildirim: 5 ayrı tercih');
+    ok(errs.length === 0, 'reklam/bildirim: JS hatası yok ' + errs.join(' | ')); }
+  { const { p } = await page(b, WEB, '/', { loggedIn: true, rpc: { active_ad: null } });
+    await p.waitForTimeout(2000);
+    ok(await p.locator('.adbox').count() === 0, 'reklam: Pro / reklam yoksa hiçbir şey gösterilmez'); }
+  // 6) Admin reklam yönetimi
+  { const { p, errs } = await page(b, WEB, '/admin.html', { loggedIn: true, admin: true }, { width: 1280, height: 900 });
+    await p.waitForTimeout(500); await p.click('button[data-t=ads]'); await p.waitForTimeout(400);
+    ok(await p.locator('#adRows tr').count() === 1, 'admin reklam: liste');
+    ok((await p.textContent('#adRows')).includes('3.0%'), 'admin reklam: tıklama oranı');
+    await p.click('#adNew'); await p.selectOption('select[name=slot]', 'prices'); await p.fill('input[name=title]', 'Yeni kampanya');
+    await p.fill('input[name=link_url]', 'https://reklamveren.com');
+    await p.setInputFiles('input[name=img]', { name: 'a.png', mimeType: 'image/png', buffer: Buffer.alloc(2000) });
+    await p.click('#dlgOk'); await p.waitForTimeout(500);
+    const saved = await p.evaluate(() => __calls.find(c => c[1] === 'admin_ad_save'));
+    ok(saved && saved[2].p.slot === 'prices' && saved[2].p.title === 'Yeni kampanya' && /\/public\/ads\//.test(saved[2].p.image_url), 'admin reklam: görselli kayıt');
+    p.once('dialog', d => d.accept()); await p.click('[data-ad-del="0"]'); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => __calls.some(c => c[1] === 'admin_ad_delete')), 'admin reklam: silme');
+    ok(errs.length === 0, 'admin reklam: JS hatası yok ' + errs.join(' | '));
+    await p.screenshot({ path: '/tmp/admin-ads.png' }); }
   await b.close(); console.log(fails ? `\n${fails} HATA` : '\nTÜM TESTLER GEÇTİ'); process.exit(fails ? 1 : 0);
 })();

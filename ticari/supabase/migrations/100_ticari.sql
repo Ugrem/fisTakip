@@ -509,6 +509,4 @@ grant execute on function public.billing_apply(uuid,text,text,timestamptz,text,t
 -- select cron.schedule('aylik-ozet', '0 7 1 * *', $$ insert into notification_queue(user_id, kind, title, body, url, dedupe_key)
 --   select user_id, 'monthly', 'Aylık özetin hazır 📄', 'Geçen ay nereye ne harcadığını ve nasıl tasarruf edeceğini gör.', '/?ozet=1', 'monthly:'||to_char(now(),'YYYY-MM')
 --   from notify_prefs where monthly on conflict do nothing $$);
--- select cron.schedule('haftalik-hatirlatma', '0 15 * * 0', $$ insert into notification_queue(user_id, kind, title, body, url, dedupe_key)
---   select user_id, 'weekly', 'Bu haftanın fişleri 🧾', 'Fişlerini yükle, fiyatlar güncel kalsın.', '/', 'weekly:'||to_char(now(),'IYYY-IW')
---   from notify_prefs where weekly on conflict do nothing $$);
+-- (haftalık hatırlatma 110_hatirlatma_reklam.sql'deki izinli/sıklık sınırlı hatırlatmalarla değiştirildi)
